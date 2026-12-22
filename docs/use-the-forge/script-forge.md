@@ -1,17 +1,17 @@
-# Script Forge — the authoring path
+# Script Forge — pushing scripts from the canvas
 
 **Script Forge** is a compiled Grasshopper component that *creates or updates other
 script components* from source text. Its source lives in this same repo, under
 [`script-forge/`](../../script-forge/) (`script-forge.cs`, `src/`, `yak/`) — that
-folder is for *building* it; this one is for *driving* it. It is what makes the
-authoring workflow below possible, but it is a **separate install**
+folder is for *building* it; this one is for *driving* it. It is a **separate install**
 from this Claude Code plugin: a Grasshopper plugin (`.gha`, via Yak), built with
 `tooling/publish.sh --repo script-forge install` from the repo root.
 See [CLAUDE.md](../../CLAUDE.md) for that build's project-specific facts.
 
-It is not one option among several. Source reaches a script component **only** through
-the forge, driven by the `forge-push` skill — there is no reflection fallback in this kit
-any more. A project without Script Forge installed cannot author components until it is.
+**It is for people working on the canvas without an agent**: a Run button, file watching,
+and one source fanned out to many components from wires. An agent pushing scripts uses the
+`push-scripts` skill, which needs no forge, and drives a forge (`forge-push`) only when the
+user asks for that.
 
 ## What one pass does
 

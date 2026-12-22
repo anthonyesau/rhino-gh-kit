@@ -2,11 +2,15 @@
 
 How to write the `@component` header that declares a `.cs` or `.py` source's
 name, params, type hints, tooltips and icon. **This is the canonical grammar,
-and it is kit-wide**: three things read it — **Script Forge** (the Grasshopper
-component that creates or updates script components on canvas), `gh_meta.py`
-(the validator), and `gh_codegen.py` (the compiled-`.gha` generator). It is not
-Script Forge's private format, even though the forge is what most sessions
-drive.
+and it is kit-wide**: `gh_meta.py` parses it for the validator, for `gh_push.py`
+(which pushes script components to the canvas) and for `gh_codegen.py` (the
+compiled-`.gha` generator), and **Script Forge** reads it with a parser of its own.
+
+"The forge" below means Script Forge. What it does with a key, `push-scripts` does
+too, with these differences: `push-scripts` **refuses** a file `--check` fails, where
+the forge warns and carries on; it refuses an unknown type rather than falling back;
+it does not take a source with no header; and it resolves a relative icon against the
+**source file's** folder, not the `.gh`'s.
 
 This documents the header contract only. Canvas wiring, targeting, and the
 identity ladder live in
@@ -675,6 +679,8 @@ every root-level `.cs` **and** `.py` source that has not opted out:
 - **drift check (C# only):** every header `variableName` must appear in the
   `RunScript` signature and vice versa. Drift is otherwise invisible — the
   canvas hints silently win over the signature at solve time.
+
+`gh_push.py` runs these same checks and prepares nothing if any file fails.
 
 A file that will not parse at all is reported on **both** invocations, not just
 `--check`: the bare form prints the same `FAIL <path>: <reason>` line on stderr,

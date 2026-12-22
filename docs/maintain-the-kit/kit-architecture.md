@@ -29,7 +29,12 @@ rule, or a hook, and why the existing ones aren't interchangeable.
 - `tooling-python.md` (rule) — path-scoped to `tooling/*.py`: the manifest / normalization-parity
   invariants. Kit-only (never symlinked into consumers); its job is *editing* existing
   tooling, which is read-first, so path-scoping fits.
+- `push-scripts` and `forge-push` (skills) — two pushes, split by who is working. An agent
+  gets `push-scripts`: nothing to install or wire, and a payload that runs from disk so no
+  source passes through the conversation. `forge-push` drives a Script Forge, and its
+  description limits it to a user who asks for one, so the two never compete for the same
+  prompt.
 
-The five skills (`forge-push`, `set-param-value`, `ship-plugin`,
+The six skills (`push-scripts`, `forge-push`, `set-param-value`, `ship-plugin`,
 `write-csharp-script`, `write-python-script`) plus the metadata-header tooling
 (`tooling/`) ship with the plugin.

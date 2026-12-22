@@ -24,12 +24,12 @@ against live `CSharpComponent` and `Python3Component` instances on an open canva
 
 ## Picking this up cold
 
-**What this is for.** The kit's normal answer to "get source onto a component" is Script
-Forge plus an MCP-driven `forge-push`. This folder deliberately uses none of that. The
+**What this is for.** The kit's normal answer to "get source onto a component" is the
+`push-scripts` skill, or Script Forge for a person on the canvas. This folder deliberately uses none of that. The
 question it answers is the one underneath: *with nothing but stock Rhino 8, how much can a
 script component configure about itself, and what is genuinely out of reach?* Everything a
-forge does is somewhere on that map — so knowing where the native ceiling sits is what
-tells you which parts of the forge are convenience and which are capability. The answer, in
+push does is somewhere on that map — so knowing where the native ceiling sits is what
+tells you which parts of it are convenience and which are capability. The answer, in
 one line: params and identity are all reachable from a script; **documentation and identity
 have no UI at all**, and outputs are undeclarable in Python.
 
@@ -51,14 +51,14 @@ Reaching the canvas at all needs `MCPStart` run in Rhino first. Call
 `MCPStart`, because any other `mcp__rhino__*` call without a `slot` auto-spawns a second
 Rhino instead of failing.
 
-**The one constraint that governs how you can test anything here.** Building params *from*
-a signature happens on an **editor save** — a human pasting and closing the ScriptEditor.
-It is driven by language servers inside the editor, and nothing else triggers it:
-`IScriptComponent.set_Text` moves the text and leaves the params where they were, in both
-languages. So **an agent cannot test declaration behaviour on its own.** If a question
-turns on what pasting does, write the file and ask the user to paste it; anything else
-measures a different code path and will report that pasting configures nothing, which is
-false. Everything in this note about *pasting* was checked by hand for that reason.
+**The one constraint that governs how you can test anything here.** Pasting builds params
+from a signature on an **editor save**, through code inside the editor.
+`IScriptComponent.set_Text` does not: it moves the text and leaves the params where they
+were, in both languages. An agent has the component's own `SetParametersFromScript()`,
+which also builds params from the signature
+([which way the sync runs](../../docs/write-scripts/csharp-type-hints.md#which-way-the-sync-runs)),
+but it is a different code path from the editor's. If a question turns on what *pasting*
+does, write the file and ask the user to paste it. Everything in this note about *pasting* was checked by hand for that reason.
 
 What an agent *can* do unaided is the whole imperative half — set hints, access, tooltips,
 identity, persistent data by reflection, solve, and read the result back. That includes
@@ -87,14 +87,15 @@ round, and a hint set by hand from the right-click menu is exactly as real as on
 arrived from a signature. Everything else in this note follows from that split: the source
 is a way to *deliver* param state, and once delivered the source no longer holds it.
 
-Three different things move that state, in different directions, and almost every
+Four different things move that state, in different directions, and almost every
 confusion about script components comes from conflating them:
 
 | trigger | direction |
 |---|---|
 | **editor save** — a human pastes source and closes the editor | **params ← signature.** C# both sides; SDK-mode Python inputs only, and script-mode Python not at all |
 | **solve** | **signature ← params**; every argument is retyped from its param's hint, and an unhinted param becomes a plain `object` |
-| **programmatic `set_Text`** — Script Forge, or any reflection-driven push | neither. The text lands, the params do not move, and the next solve rewrites the signature from them |
+| **programmatic `set_Text`** — what `push-scripts` and Script Forge call | neither. The text lands, the params do not move, and the next solve rewrites the signature from them |
+| **`SetParametersFromScript()`**, called by reflection | **params ← signature**, with the same limits on Python as an editor save |
 
 ### Both languages declare their params — Python only in SDK mode
 
@@ -104,9 +105,7 @@ editor, and the component comes back with `Geometry` / `Radius` / `Count` → `o
 `Points` / `Arrayed` already built, in order, with `GeometryBase` / `double` / `int`
 selected on the inputs **and `Point3d` / `GeometryBase` at list access on the outputs** —
 element type and access both read off `out List<Point3d>`. It solves correctly, and
-nothing was configured by hand. The sync is
-`RhinoCodeEditor.Editor.RCEState+StateCode.SetCodeParamsFromServers()`: it lives in the
-**editor**, driven by language servers, not on the component.
+nothing was configured by hand.
 
 **Python has a signature too, once the script is in SDK mode**, and the editor reads it
 the same way. A *script-mode* Python file — bare statements at module level — genuinely
@@ -292,8 +291,8 @@ rather than `list`, because nothing sets output access
 
 ### `set_Text` is not an editor save
 
-This is the trap for anyone testing by reflection, and it is why Script Forge stamps
-every param itself rather than trusting the source it pushes. A programmatic push moves the
+This is the trap for anyone testing by reflection, and it is why `push-scripts` and Script
+Forge set every param themselves rather than trusting the source they push. A programmatic push moves the
 text and nothing else; a test built on it reports that pasting configures nothing, which
 is true of that path and false of the one a person actually uses. Everything in this note
 that concerns *pasting* was checked in the editor by hand.

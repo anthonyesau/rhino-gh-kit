@@ -12,7 +12,7 @@ McNeel's first-party server, installed per machine and registered under the user
 own config as `rhino`. The kit bundles **no** `.mcp.json`, so the tools are
 literally `mcp__rhino__*` — no plugin namespacing to resolve.
 
-The six tools the kit uses: **`list_slots`** (which Rhinos are reachable),
+The tools the kit uses: **`list_slots`** (which Rhinos are reachable),
 **`run_csharp`** (arbitrary C# against the live document),
 **`g1_get_canvas_graph`**, **`g1_place_component`**, **`g1_solve_graph`**,
 **`g1_search_components`**.
@@ -29,13 +29,16 @@ reports (usually 10500). Details:
 If a task needs these tools and they are absent from the session, stop and ask the
 user to start the server. Do not improvise a workaround.
 
-## Script Forge is the authoring path
+## Pushing source: `push-scripts`
 
-Source reaches a script component **only** through Script Forge, driven by the
-`forge-push` skill — params, type hints, access, defaults, identity, per-param
-tooltips and icon, all from the `@component` header in one pass. There is no
-reflection fallback in the kit any more. Script Forge is a compiled plugin
-installed separately; if it is missing, say so and stop.
+Source reaches a script component through the **`push-scripts`** skill — params, type
+hints, access, defaults, identity, per-param tooltips and icon, all from the
+`@component` header, followed by a check of what each component computed. It needs only
+the Rhino MCP. Don't write a `set_Text` payload of your own: it leaves the params behind,
+can switch off Python's list conversion, and breaks Undo.
+
+**Script Forge** is the same thing for a person on the canvas: an optional compiled
+plugin with a Run button. Drive one (`forge-push`) only when the user asks for it.
 
 `set-param-value` covers the other half — writing a value into any param or input
 object (`${CLAUDE_PLUGIN_ROOT}/tooling/set-param-value.cs`, or `set-param-value-special.cs`
@@ -64,22 +67,26 @@ else.
   dropped**. A successful run reported as a failure with the head of its output gone.
   This is a live hazard when echoing a Script Forge `Log`, compiler diagnostics or a
   stack trace: filter or mangle those substrings before printing them.
+- **A long payload can run from disk** instead of being pasted. `gh_push.py` prints the
+  pattern: `RhinoCode.Languages.QueryLatest(LanguageSpec.CSharp).CreateCode(File.ReadAllText(path)).Run(new RunContext())`.
+  Classes and local functions work and stdout comes back, but `__rhino_doc__` does not
+  exist in a file run this way. Pass arguments through `AppDomain.CurrentDomain.SetData`.
 - **An empty result (`{"payload":"\n"}`) means it did not compile.** More than ~2000
   characters of compile errors come back as nothing at all. Cut the payload down or fix
   the first error, and retry.
 - **Only the last `#r` directive takes effect.** Two unreferenced assemblies can't both
   be added that way.
 - **`set_Text` is not an editor save — never generalise from one to the other.** A
-  reflection push (`IScriptComponent.set_Text`, which is what Script Forge and any
-  `run_csharp` payload use) moves the source text and nothing else: the params do not
-  move, and the next solve rewrites the `RunScript` signature *from* them. When a person
-  pastes the same source into the **ScriptEditor**, the editor does the opposite — it
-  creates, names, orders and type-hints the params *from* the signature
-  (`RhinoCodeEditor.Editor.RCEState+StateCode.SetCodeParamsFromServers()`). Three
-  triggers, three directions; a claim tested only through `set_Text` says nothing about
-  what pasting does, and will read as "pasting configures nothing", which is false for
-  C#. If a question turns on the editor's behaviour, ask the user to paste it by hand.
-  Full table in [csharp-type-hints.md](csharp-type-hints.md), "Which way the sync runs".
+  reflection push (`IScriptComponent.set_Text`) moves the source text and nothing else:
+  the params do not move, and the next solve rewrites the `RunScript` signature *from*
+  them. A person pasting into the **ScriptEditor** gets the opposite: params built *from*
+  the signature. Full table, and the method that does the same from code, in
+  [csharp-type-hints.md](csharp-type-hints.md), "Which way the sync runs".
+- **A C# script component can fail to compile and show no error.** Rhino drops an error
+  that sits too far down the file, which a long `@component` header is enough to cause;
+  the outputs are just null. `push-scripts`' check reports it. On a component you did not
+  push, read `HasBuildError` off its script object
+  ([csharp-type-hints.md](csharp-type-hints.md), "A compile error can be invisible").
 - **A throw rolls nothing back.** Mutations made before an exception persist, on
   both the Grasshopper and the Rhino side, and stdout up to the throw is kept
   while the exception lands in `error`. A payload that fails halfway leaves a
@@ -101,8 +108,9 @@ under test.
 The rule generalizes past storage — it applies wherever one method's output is the
 only proof another method ran:
 
-- **Forge pushes.** `Success` and the `Log` are the forge's account of its own
-  work. Confirm a param, hint or tooltip by reflecting on the live component.
+- **Pushes.** `Success` and the `Log` are Script Forge's account of its own work.
+  `push-scripts`' check is a second call that reads the live component, which is why it
+  is a separate step.
 - **Type hints.** The param's own `TypeName` always reads `Generic Data`; the hint
   is `ScriptVariableParam.TypeHints.GetSelected().TypeName`, one level down. See
   [csharp-type-hints.md](csharp-type-hints.md).
@@ -152,8 +160,8 @@ it elsewhere. That same reference's appendix covers the tooling-specific bits
 `${CLAUDE_PLUGIN_ROOT}/examples/list-stats.cs` — a minimal component that
 carries a header and exercises the tooling end-to-end.
 
-- **Stamping live components:** `forge-push` does it. Identity, per-param
-  tooltips, type hints, access, defaults and icon are all one forge pass; there is
+- **Stamping live components:** `push-scripts` does it. Identity, per-param
+  tooltips, type hints, access, defaults and icon all go in one push; there is
   no separate stamping step and no restamp-after-push ritual.
 - **Icons:** source SVGs in the project's `icons/` (one per component, kebab-case
   of the name), with a `<stem>-dark.svg` light-ink variant for dark themes. The

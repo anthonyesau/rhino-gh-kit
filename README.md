@@ -5,10 +5,11 @@
 **rhino-gh-kit** lets you author Rhino 8 Grasshopper "C# Script" and "Python 3
 Script" components as ordinary files on disk instead of editing them by hand
 on the canvas. Write a component as a `.cs` or `.py` file with a header
-declaring its name, params and types, then drive **Script Forge** — a
-compiled Grasshopper component this repo builds — to push it onto a live
-canvas, creating or updating the component in place with type hints,
-per-param tooltips and the icon all synced from that one header. The same
+declaring its name, params and types, and Claude Code pushes it onto a live
+canvas over McNeel's Rhino MCP, creating or updating the component in place with
+type hints, per-param tooltips and the icon all synced from that one header.
+**Script Forge**, a compiled Grasshopper component this repo builds, does the same
+from the canvas with no agent involved. The same
 header format is also read by a compiler, so a finished set of components can
 be built into a standalone plugin when you want to ship one.
 
@@ -26,57 +27,48 @@ Licensed under the [MIT License](LICENSE).
 
 | Skill | Purpose | Coupling |
 |-------|---------|----------|
-| `forge-push` | **The authoring path.** Drive an on-canvas Script Forge to create or update script components from `.cs`/`.py` — params, type hints, access, defaults, identity, per-param tooltips and icon, all synced from the `@component` header, N components per pass. | needs Script Forge installed |
+| `push-scripts` | **How source reaches the canvas.** Create or update script components from `.cs`/`.py` — params, type hints, access, defaults, identity, per-param tooltips and icon, all synced from the `@component` header, several files per push — then check what each one computed. | fully general |
+| `forge-push` | Drive a Script Forge that is on the canvas, or build a rig a person can press themselves. | needs Script Forge installed |
 | `set-param-value` | Write a value into any param or input object — panels, sliders, value lists, toggles, component inputs by name, Rhino geometry references. Two payloads, picked by the kind of value: `tooling/set-param-value.cs` for everyday values, `tooling/set-param-value-special.cs` for Rhino references and rare kinds. | fully general |
 | `ship-plugin` | Build, version, install and release a **compiled** plugin (`.gha`/`.yak`) — `publish.sh`'s stages, `release.sh`'s guards, which of the three version numbers a change moves, and how to tell which build Rhino actually loaded. | needs a `tooling/publish.conf` |
 | `write-csharp-script` | C# Script component authoring rules — the class wrapper, `out`-param quirk, `RunScript`-rewrite, the durable identity slots, the `default`-vs-presence-sensed decision, and more. Invoked by intent (creating/editing a `.cs` script body), not path-scoped, so it applies to greenfield authoring too. | fully general |
 | `write-python-script` | Python 3 Script component authoring rules — script mode vs. SDK mode, outputs as module-level assignments, the input/output shared-label allowance Python has and C# doesn't, unwired inputs and `NameError`, `MarshOutputs` vs. output hints, params as plain attributes. Same trigger-by-intent pattern as its C# sibling. | fully general |
 
-> **`forge-push` is the only path that pushes source**, and it stops if Script
-> Forge is absent from the canvas — there is no reflection fallback. One forge
-> pass does create-or-update, native param sync with type hints,
-> identity/tooltip/icon stamping, Python 3 as well as C#, and tree fan-out to N
-> components at a time. It is also re-runnable from the canvas by the user, with
-> no agent in the loop.
+> **Two ways to push, for two kinds of user.** An agent uses `push-scripts`, which
+> needs nothing on the canvas. A person working without an agent uses **Script
+> Forge**: a Run button, file watching, and one source fanned out to many
+> components from wires.
 >
-> Script Forge is a compiled Grasshopper plugin built from this repo's
-> `script-forge/` folder but **installed separately**: building the `.gha` is
+> Script Forge is optional. It is a compiled Grasshopper plugin built from this
+> repo's `script-forge/` folder and **installed separately**: building the `.gha` is
 > `tooling/publish.sh --repo script-forge install`, orthogonal to installing this
 > Claude Code plugin.
 >
 > Where a component's Name / NickName / Description / icon actually live, and
 > which of the paired slots survives a save, is
 > [docs/write-scripts/identity-properties.md](docs/write-scripts/identity-properties.md)
-> — reference material describing what the forge implements, not instructions for
+> — reference material describing what a push does, not instructions for
 > stamping by hand.
 
 ### Quickstart
 
 [`examples/list-stats.cs`](examples/list-stats.cs) is a real component this repo
 ships — three numbers in (a list, a rounding digit, an ignore-zeros flag), three
-statistics out. With Rhino running, `MCPStart` already run, and Script Forge on
-the canvas (see [Prerequisites](#prerequisites) and [Install](#install-once-per-machine)
-below):
+statistics out. With Rhino running, a Grasshopper document open and `MCPStart`
+already run (see [Prerequisites](#prerequisites) below):
 
-1. Check the header before pushing anything — this is the one command a
-   session runs by hand; everything after it is the agent driving the canvas:
-
-   ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/tooling/gh_meta.py" --all --check --root examples
-   ```
-
-2. Ask Claude Code to forge `examples/list-stats.cs` onto the canvas. That
-   invokes `forge-push`, which finds or places a Script Forge, sets its
-   `Source` to the file path, and pulses `Run`.
-3. A "List Stats" component appears with three inputs, three outputs, a
+1. Ask Claude Code to push `examples/list-stats.cs` onto the canvas. That
+   invokes `push-scripts`, which checks the header, creates the component, and
+   reports what it computed.
+2. A "List Stats" component appears with three inputs, three outputs, a
    per-param tooltip on each, and its icon — every bit of that read from the
    `@component` header at the top of the file, not configured by hand.
 
 ## Prerequisites
 
-- **Rhino 8 SR21 or newer**, with a Grasshopper document open. Script Forge is
-  the only authoring path and its package declares that floor, so the kit
-  inherits it. Why SR21 and not 8.0 is recorded once, in the `<PackageReference>`
+- **Rhino 8 SR21 or newer**, with a Grasshopper document open. That is the floor
+  Script Forge's package declares; `push-scripts` is tested on Rhino 8.38 and 9.2,
+  macOS. Why SR21 and not 8.0 is recorded once, in the `<PackageReference>`
   comment in
   [script-forge/src/ScriptForge/ScriptForge.csproj](script-forge/src/ScriptForge/ScriptForge.csproj).
 - **Claude Code**, either with this repo installed as a plugin (see
@@ -93,8 +85,8 @@ below):
 - **`jq`**, on the `PATH` of whatever runs Claude Code — the `gh-workflow-guard.sh`
   hook needs it to inspect a prompt. A missing `jq` just skips that hook's context
   injection; nothing else in the kit depends on it.
-- **Script Forge**, if you want source to reach the canvas at all — see
-  [Install](#install-once-per-machine) below. There is no reflection fallback.
+- **Script Forge**, only if you want to push scripts from the canvas without an
+  agent — see [Install](#install-once-per-machine) below.
 - **macOS**, only if you also want to compile a finished set of components into
   a standalone plugin — the build tooling (`tooling/publish.sh`, `gh_codegen.py`)
   assumes a macOS toolchain. Authoring and pushing script components needs none
@@ -134,7 +126,7 @@ claude plugin marketplace add anthonyesau/rhino-gh-kit        # github
 This clones a **managed, read-only** copy under `~/.claude/plugins/`; don't hand-edit it
 (updates overwrite). Pull new versions with `/plugin update`.
 
-### Script Forge
+### Script Forge (optional)
 
 **Needs Rhino 8 SR21 or newer** (see [Prerequisites](#prerequisites)). Download
 the latest `.yak` from this repo's [Releases](../../releases) page, then use any
@@ -220,12 +212,12 @@ Support/…`) and are not written to run on Windows.
 |------|-----------|
 | `.claude-plugin/plugin.json` | Plugin manifest (name, version, description). |
 | `.claude-plugin/marketplace.json` | Makes this repo its own marketplace, hosting the one plugin. |
-| `skills/` | Five Claude Code skills (above), auto-discovered when the plugin is installed. |
+| `skills/` | Six Claude Code skills (above), auto-discovered when the plugin is installed. |
 | `commands/` | `rhino-gh-kit-init` — adopt the kit in a project. |
 | *(no `.mcp.json`)* | Deliberately absent. The kit talks to McNeel's own **Rhino MCP Platform**, registered per machine under the user's own config; a bundled project-scope entry would shadow it. See [MCP server](#mcp-server). |
 | `hooks/` | `gh-workflow-guard.sh`, a `UserPromptSubmit` hook that injects `docs/write-scripts/workflow.md` as context — but only on a Grasshopper-flavored prompt, once per session — plus `hooks.json` declaring it. Auto-discovered with the plugin install, no per-project step. |
 | `.claude/rules/` | One kit-internal rule: `tooling-python.md`, path-scoped to `tooling/*.py`, never symlinked into consumers. Consumer-facing guidance belongs in the `write-csharp-script` / `write-python-script` skills or the `hooks/` guard above, not here. |
-| `tooling/` | `gh_meta.py` (header parser), `gh_codegen.py` (script sources → a buildable `.gha`), `publish.sh` (the build pipeline), `release.sh` (tag + GitHub Release with the `.yak`), `check_filenames.py` (the filename gate), `set-param-value.cs` + `set-param-value-special.cs` (and `check_set_param_sync.py`, which keeps their shared code identical), `build-forge-rig.cs`, `kit_scopes.py` (kit maintenance), and `templates/` — the three shim types `gh_codegen.py` copies into a generated build. Single-sourced here; run via `${CLAUDE_PLUGIN_ROOT}`. See [tooling/README.md](tooling/README.md). |
+| `tooling/` | `gh_meta.py` (header parser), `gh_codegen.py` (script sources → a buildable `.gha`), `publish.sh` (the build pipeline), `release.sh` (tag + GitHub Release with the `.yak`), `check_filenames.py` (the filename gate), `gh_push.py` + `push-scripts.cs` (push script components to the canvas, tested by `test_push.py` + `push-tests.cs`), `set-param-value.cs` + `set-param-value-special.cs` (and `check_set_param_sync.py`, which keeps their shared code identical), `build-forge-rig.cs`, `kit_scopes.py` (kit maintenance), and `templates/` — the three shim types `gh_codegen.py` copies into a generated build. Single-sourced here; run via `${CLAUDE_PLUGIN_ROOT}`. See [tooling/README.md](tooling/README.md). |
 | `docs/` | Four folders named for the job you're doing: [`use-the-forge/`](docs/use-the-forge/), [`write-scripts/`](docs/write-scripts/), [`ship-a-plugin/`](docs/ship-a-plugin/), [`maintain-the-kit/`](docs/maintain-the-kit/). Only the last is internal to this repo. Index: [docs/README.md](docs/README.md). |
 | `CLAUDE.md` | Thin overview pointing at `skills/`, `hooks/` and `.claude/rules/`, plus what's specific to Script Forge as a shipped component. |
 | `script-forge/` | Everything needed to **build** Script Forge — see the next table. Nothing about *using* it: that's `docs/use-the-forge/`. |
@@ -307,7 +299,7 @@ Per-language rules live only in the language skill — `write-csharp-script` and
 `write-python-script`. Everything shared is elsewhere and language-agnostic: the
 `gh-workflow-guard.sh` hook (MCP guard, metadata-header workflow), the header grammar
 (`gh_meta.py` reads `/* @component */`, `"""@component"""` and `# @component` alike), and
-`forge-push`, which pushes `.cs` and `.py` in the same pass. Both skills are invoked by
+`push-scripts`, which pushes `.cs` and `.py` together. Both skills are invoked by
 intent rather than symlinked, so neither needs a `/rhino-gh-kit-init` step. Only the compiled
 path is C#-only: `gh_codegen.py` never processes a `.py` source
 (`docs/ship-a-plugin/dotnet-build.md`, "Scope: C# only").
@@ -322,16 +314,12 @@ through `run_csharp`.
 **The kit bundles no `.mcp.json`, deliberately.** Project scope shadows user scope, so a
 project-level `rhino` entry would silently hide the machine's Platform registration.
 
-Two things must be true before a live canvas can be driven, and neither is implied by the
-tools appearing in the session:
+The tools appearing in the session does not mean a live canvas can be driven:
+**`MCPStart` has to have been run in Rhino.** Until then `list_slots` does not list the
+user's Rhino, and any other Rhino tool called without a `slot` auto-spawns a second
+one. Call `list_slots` first in every session.
 
-- **`MCPStart` has been run in Rhino.** Until then `list_slots` does not list the
-  user's Rhino, and any other Rhino tool called without a `slot` auto-spawns a second
-  one. Call `list_slots` first in every session.
-- **Script Forge is installed** — a separately built Grasshopper plugin, required by
-  `forge-push`. There is no reflection fallback for pushing source.
-
-If either is missing, **stop and ask the user** — don't work around it. Install, connect,
-slots, the six tools the kit uses, and the eight `run_csharp` payload constraints are in
+If the user's Rhino is not listed, **stop and ask them** — don't work around it. Install, connect,
+slots, the tools the kit uses, and the eight `run_csharp` payload constraints are in
 [docs/write-scripts/rhino-mcp-platform.md](docs/write-scripts/rhino-mcp-platform.md);
 [docs/use-the-forge/script-forge.md](docs/use-the-forge/script-forge.md) covers the forge.

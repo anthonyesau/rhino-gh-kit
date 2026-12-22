@@ -78,7 +78,9 @@ Everything specific to the compiled component lives under **`script-forge/`**,
 kept separate from the kit's shared skills/hooks/tooling. General authoring
 guidance is in `skills/` and `hooks/`, and
 [docs/use-the-forge/script-forge.md](docs/use-the-forge/script-forge.md)
-+ the `forge-push` skill are the agent-facing description of driving one.
++ the `forge-push` skill are the agent-facing description of driving one. Agents push
+scripts with the `push-scripts` skill (`tooling/gh_push.py` + `tooling/push-scripts.cs`),
+which needs no forge.
 
 Two pieces the component depends on stay at the kit's top level, *not* under
 `script-forge/`, because they are shared kit-wide infrastructure rather than
@@ -123,7 +125,7 @@ name** in `.gitignore`, one line each — see its own comment for why a
   account of why (SR18 for the script-component API, SR20 for the .NET 8 host).
   State the number elsewhere; keep the reasoning there.
 - **The forge cannot update itself** — it refuses its own `InstanceGuid`. Push
-  `script-forge/script-forge.cs` to a live forge with the `forge-push` skill, or
+  `script-forge/script-forge.cs` onto a canvas with the `push-scripts` skill, or
   drive a *second* forge. When targeting many components at once, always
   exclude the driving forge's GUID.
 - Icon paths in a header resolve against the **`.gh` document's** directory on
@@ -175,7 +177,7 @@ tooling/publish.sh --repo script-forge push-test    # the same upload to McNeel'
 ```
 
 Iterating is the fast path: edit `script-forge/script-forge.cs`
-→ push to a live forge → test on canvas. Compiling is the *release* step. There is no
+→ push it onto a canvas (`push-scripts`) → test there. Compiling is the *release* step. There is no
 hot reload on macOS, so every compiled-behaviour test costs a Rhino restart —
 verify which binary is live by reflecting on something the build changed,
 never by the file's timestamp.

@@ -18,14 +18,13 @@ Both are auto-discovered the moment the plugin is enabled — there is nothing i
 that wires either one up. `tooling-python.md` in `.claude/rules/` stays kit-only and is never
 symlinked; it never applied to consumers.
 
-**Two things are prerequisites, not options** (step 6 checks both):
+**One prerequisite, one option** (step 6 checks both):
 
-- **McNeel's Rhino MCP Platform**, installed per machine and registered under the user's
+- **Required: McNeel's Rhino MCP Platform**, installed per machine and registered under the user's
   own config as `rhino`. The kit ships no `.mcp.json` — a project-scope entry would shadow
   that registration.
-- **Script Forge**, the compiled Grasshopper plugin `forge-push` drives. Source reaches a
-  script component only through it; there is no reflection fallback. **A project without
-  Script Forge cannot author components.**
+- **Optional: Script Forge**, a compiled Grasshopper plugin for pushing scripts from the
+  canvas without an agent. Agents push with `push-scripts`, which does not need it.
 
 `${CLAUDE_PLUGIN_ROOT}` below is the plugin's install directory — the **frozen copy** under
 `~/.claude/plugins/cache/…`, not the dev clone, and it is version-pinned. It is substituted
@@ -80,9 +79,10 @@ echo "dev clone: ${KIT:-<none — fall back to \$CLAUDE_PLUGIN_ROOT>}"
    proven out, they can open a fresh session and send a Grasshopper-flavored prompt; the
    injected context is visible in the transcript as a system message on that turn.
 
-6. **Check the two prerequisites, and say plainly if either is missing.**
+6. **Check the Platform, and mention Script Forge.**
 
-   - **Script Forge.** Look for it in Grasshopper's plugin list, by `yak list | grep
+   - **Script Forge (optional).** Bring it up only if the user wants to push scripts by
+     hand from the canvas. Look for it in Grasshopper's plugin list, by `yak list | grep
      ScriptForge`, or on the canvas by its proxy GUID
      `41822538-1827-4da2-bf84-58074c49b3ad`. Its source ships in this same repo, under
      its own `script-forge/` folder (`script-forge/script-forge.cs`, `script-forge/src/ScriptForge/`),
@@ -94,17 +94,15 @@ echo "dev clone: ${KIT:-<none — fall back to \$CLAUDE_PLUGIN_ROOT>}"
      --source <folder holding the .yak> ScriptForge` — it is **not** on the public
      server, so plain `yak install ScriptForge` fails. It also needs **Rhino 8 SR21
      or newer** — below that Yak refuses the `rh8_21` package, which reads as an
-     install failure rather than a version problem. If it is absent, tell the user
-     the project cannot author components until it is built and installed, and point
-     at `${CLAUDE_PLUGIN_ROOT}/docs/use-the-forge/script-forge.md`. Don't offer a workaround; there
-     isn't one.
+     install failure rather than a version problem. Details:
+     `${CLAUDE_PLUGIN_ROOT}/docs/use-the-forge/script-forge.md`.
    - **The Platform.** The session should expose `mcp__rhino__run_csharp` and
-     `mcp__rhino__g1_place_component`. If it exposes some other tool set, the config is
+     `mcp__rhino__list_slots`. If it exposes some other tool set, the config is
      pointing at a different server. If the tools are there, call `mcp__rhino__list_slots`
      (it never starts a Rhino): an empty list means the user needs to run **`MCPStart`**
      in their Rhino, and no other Rhino tool should be called until they have — without
      a `slot`, one auto-spawns a second Rhino. See
      `${CLAUDE_PLUGIN_ROOT}/docs/write-scripts/rhino-mcp-platform.md`.
 
-   Record in the project's `CLAUDE.md` that `forge-push` is the only authoring path, and
-   that a canvas needs a Script Forge on it (place one by proxy GUID if not).
+   Record in the project's `CLAUDE.md` that script components are pushed with the
+   `push-scripts` skill.

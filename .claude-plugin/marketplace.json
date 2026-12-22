@@ -7,7 +7,7 @@
     {
       "name": "rhino-gh-kit",
       "source": "./",
-      "description": "Skills, metadata-header tooling, and a workflow guard hook for authoring inline Grasshopper C# and Python 3 Script components through Script Forge."
+      "description": "Skills, metadata-header tooling, and a workflow guard hook for authoring inline Grasshopper C# and Python 3 Script components and pushing them to the canvas."
     }
   ]
 }

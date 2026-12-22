@@ -9,32 +9,33 @@ carrying a `ScriptVariableTypeHintSet`; the selected converter is what actually
 types the incoming data.
 
 This is the single authoritative list of the `type` strings that select those
-converters. One thing sets a hint in this kit — **Script Forge**, from the
-`@component` header's `type` on each param — and this is the vocabulary it resolves
+converters. A push (`push-scripts`, or Script Forge) sets the hint from the
+`@component` header's `type` on each param, and this is the vocabulary it resolves
 against.
 
 ## Which way the sync runs
 
-Three triggers, and conflating them is the usual source of confusion. Verified
-2026-08-25 on Rhino 8.34, macOS:
+Four triggers, and conflating them is the usual source of confusion. Verified on
+macOS, Rhino 8.34 (2026-08-25); the last row on 8.38 and 9.2 (2026-12-21):
 
 | trigger | direction |
 |---|---|
-| **ScriptEditor save** — a human pastes source and closes the editor | **params ← signature.** The editor creates, names, orders and *hints* the params from the `RunScript` argument list. `RunScript(GeometryBase Geometry, double Radius, int Count, double Height, out object Points, out object Arrayed)` pasted into a fresh component yields six correctly named params with `GeometryBase` / `double` / `int` / `double` selected, and it solves. The sync is `RhinoCodeEditor.Editor.RCEState+StateCode.SetCodeParamsFromServers()` — it lives in the **editor**, driven by language servers, not on the component. |
+| **ScriptEditor save** — a human pastes source and closes the editor | **params ← signature.** The editor creates, names, orders and *hints* the params from the `RunScript` argument list. `RunScript(GeometryBase Geometry, double Radius, int Count, double Height, out object Points, out object Arrayed)` pasted into a fresh component yields six correctly named params with `GeometryBase` / `double` / `int` / `double` selected, and it solves. The editor does it through `RhinoCodeEditor.Editor.RCEState+StateCode.SetCodeParamsFromServers()`. |
 | **solve** | **signature ← params.** Every argument is regenerated from its param's hint; an unhinted param becomes a plain `object`, whatever the file said. |
 | **programmatic `set_Text`** | **neither.** The text lands, the params do not move, and the next solve rewrites the signature from them. |
+| **`SetParametersFromScript()`** — a public method on the component, called by reflection | **params ← signature**, as an editor save does: names, order, hints, access. Wires stay on unchanged names; a renamed param loses its wire. **It silently does nothing on a component reopened from a file**, until `EnforceParamsOnCreate` on the component's `Context` is set to false. Script-mode Python gets nothing, SDK-mode Python inputs only. |
 
 Two consequences worth holding onto:
 
 - **A typed signature is not decorative.** It is what a person pasting a `.cs` into the
-  editor gets their params from, and it is the only declarative route a script component
-  has. What it does *not* carry is any documentation: per-param `ToolTip` stays empty
+  editor gets their params from. What it does *not* carry is any documentation: per-param `ToolTip` stays empty
   (the `Description` shows the converter's generic text) and the component's `Name`,
   `Description` and icon are untouched.
-- **`set_Text` is not equivalent to an editor save.** Script Forge, `run_csharp` payloads
-  and any other reflection-driven push take the third row, which is why the forge stamps
-  every param itself. A test built on `set_Text` will conclude that pasting configures
-  nothing — true of that path, false of the one a person uses.
+- **`set_Text` is not equivalent to an editor save.** `push-scripts` and Script Forge take
+  the third row and set every param themselves from the header, which also carries what a
+  signature cannot: tooltips, defaults, renames that keep their wires, and Python params.
+  A test built on `set_Text` will conclude that pasting configures nothing — true of that
+  path, false of the one a person uses.
 
 ## Reading a hint back
 
@@ -51,11 +52,11 @@ reporting `Generic Data` is describing the param, not reporting a failure to app
 
 **A `type` that names no converter falls back to `No Type Hint`** — the param stays
 generic and the component still solves, so a typo (`"Intrval"`, `"pt"`, `"Curv3"`) does
-not fail loudly. The forge does report it, as `HINT WARNING: <param> — unknown hint
-<type>, using No Type Hint` in its `Log`, which is a good reason to actually read the Log
-rather than trust `Success`. Spell names from the table below verbatim.
+not fail loudly. `push-scripts` refuses the file and lists the valid names. Script Forge
+pushes it and reports `HINT WARNING: <param> — unknown hint <type>, using No Type Hint` in
+its `Log`. Spell names from the table below verbatim.
 
-Converter names are **language-specific**, which is why the forge resolves through a
+Converter names are **language-specific**, which is why a push resolves through a
 candidate table rather than passing the header string straight through: the double
 converter is named `float` on a Python 3 component, and `string` is `str`. Write the C#
 spelling in the header either way.
@@ -94,6 +95,19 @@ Two things will mislead you if you do not know them:
   that never appears in a regenerated signature is state a signature cannot declare. It is
   how "Python defaults are not declarable" was established, and the same reasoning applies
   to anything else you are tempted to put in a signature.
+
+## A compile error can be invisible
+
+A C# script component whose error sits far enough down the file raises **no runtime
+message**: no red bubble, null outputs, phase `Computed`. ✅ Rhino 8.38, one bad line under
+a comment header: 12 header lines reported it, 14 did not, and blank lines above the code
+did the same. The same number of lines *below* the code did not hide it. Rhino 9.2 hides it
+too.
+
+The component still knows. Its `Context` field holds a `Script` whose public
+`HasBuildError` is true. To get the message back, build a copy with blank lines added at
+the end; `HiddenErrors` in [`push-scripts.cs`](../../tooling/push-scripts.cs) does both,
+and `push-scripts`' check prints the result marked `[hidden on the canvas]`.
 
 ## The vocabulary
 

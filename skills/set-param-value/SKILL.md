@@ -156,8 +156,8 @@ set it `true` before expecting a scheduled solution to run there.
 
 ## Not this skill
 
-- **Pushing source into a script component.** That is `forge-push`, through Script
-  Forge — params, hints, identity, tooltips and icon in one pass. Never hand-write
+- **Pushing source into a script component.** That is `push-scripts` — params, hints,
+  identity, tooltips and icon in one pass. Never hand-write
   persistent data onto script params to fake it.
 - **Data trees with explicit paths.** The payloads append into a single default
   path. Multi-branch input needs the `Append(T, GH_Path)` overload.

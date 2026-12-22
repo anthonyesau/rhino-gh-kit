@@ -2,8 +2,8 @@
 
 Dev infrastructure for the metadata-header workflow — parsing the canonical
 `.cs` sources and turning them into a shipped plugin. Most of it is build-time
-only. The exceptions are the `set-param-value` payloads, which the skills invoke
-at run time.
+only. The exceptions are the push (`gh_push.py`, `push-scripts.cs`) and the
+`set-param-value` payloads, which the skills invoke at run time.
 
 ## Files
 
@@ -14,6 +14,9 @@ at run time.
 | `set-param-value.cs` | Payload (run via `mcp__rhino__run_csharp`, **not** a GH script component) that writes everyday values into any param or input object — panels, sliders, value lists, toggles, buttons, swatches, component inputs by name. The Platform can place a new slider and nothing else; this covers the rest, and is how `forge-push` feeds Script Forge its inputs. |
 | `set-param-value-special.cs` | Its companion for the rare kinds: Rhino geometry references, named views, saved state, raw serialized data. The skill [`set-param-value`](../skills/set-param-value/SKILL.md) says which to send. |
 | `check_set_param_sync.py` | Fails when the two payloads' shared sections differ. Each is pasted whole into `run_csharp`, which cannot include one file from another, so the code both need is copied between `// --- SHARED` markers; CI runs this. |
+| `gh_push.py` | Creates or updates Grasshopper 1 script components from `@component` sources without a Script Forge: `gh_push.py FILE[=TARGET]...`. Checks the sources with `gh_meta.py`, writes a plan to the temp folder, and prints the few lines to send through `mcp__rhino__run_csharp`; `--help` lists the targets. |
+| `push-scripts.cs` | The payload those lines run from disk, once with `push` and once with `check`. Keeps wires, stored values and Python's list-conversion switches, records a working undo, and reports lost wires and the compile errors Rhino leaves off the component. |
+| `test_push.py`, `push-tests.cs` | The push's tests: one command without Rhino, one suite inside it. See [Testing the push](#testing-the-push). |
 | `build-forge-rig.cs` | Payload (run via `mcp__rhino__run_csharp`, **not** a GH script component) that builds a forge rig on the active canvas: Source panel, Target value list, the compiled Script Forge, a Run button, and a group, wired and laid out. Scratch canvases are not tracked, so this file *is* the rig — run it rather than hunting for a saved `.gh`. Driving one is [`forge-push`](../skills/forge-push/SKILL.md); testing a change to Script Forge itself is [`../script-forge/docs/forge-under-test.md`](../script-forge/docs/forge-under-test.md). |
 | `answer-dialogs.cs` | Payload (run via `mcp__rhino__run_csharp`) that lists, and presses buttons on, the sheets and modal windows blocking a macOS Rhino, through AppKit by reflection. Its `close-untitled` mode closes the blank Untitled window a spawned Rhino opens with ([procedure](../docs/write-scripts/rhino-mcp-platform.md#opening-a-file-in-a-spawned-rhino)), and its `quit` mode restarts a spawned Rhino past its "save changes?" prompts, discarding unsaved changes — the procedure is [`../docs/write-scripts/rhino-mcp-platform.md`](../docs/write-scripts/rhino-mcp-platform.md#restarting-a-spawned-rhino). |
 | `release.sh`        | Cuts a GitHub Release with the `.yak` attached, for any project `publish.sh` builds. Reads the version from the manifest and derives the tag from it, so the tag, the commit and the asset cannot name different builds; refuses a dirty tree, an unpushed HEAD, a tag already pointing elsewhere, an existing release, or an installed build that no package holds or that was not built from HEAD. It builds nothing: the asset is the installed, tested build (`tested-yak.sh`). `--dry-run` runs every check, lists every refusal, and writes nothing. Every git operation targets the repository containing `--repo`, not the kit, so a project that consumes the kit from elsewhere tags itself. Deliberately separate from `publish.sh`, whose stages are a straight line — a release step inside it would be inherited by `install`. |
@@ -35,6 +38,24 @@ project's build knobs), `test_fixtures.py` + `fixture-runner/` (pins `gh_meta.py
 against `script-forge.cs`'s own header parser over `audit-fixtures/`, see
 [../docs/ship-a-plugin/dotnet-build.md](../docs/ship-a-plugin/dotnet-build.md), "Testing the header
 parsers"), and `clean-forge-state.cs` (a one-off canvas cleanup script).
+
+## Testing the push
+
+Run both halves after changing `gh_push.py` or `push-scripts.cs`, and the live half on
+each new Rhino: the payload reaches Rhino's script components by reflection, so a Rhino
+update can break it. The first live test names any member that has gone missing.
+
+```bash
+python3 tooling/test_push.py          # no Rhino, about a second; CI runs it
+python3 tooling/test_push.py --live   # prints the lines to send through mcp__rhino__run_csharp
+```
+
+The live suite takes about 45 seconds. It works in Grasshopper documents it opens and
+closes itself, opens a script editor for a moment, and pushes every example except
+`broken-header-py.py` and `mystery.cs`. It ends with `N passed, 0 failed`; anything else
+prints as `FAIL <test> > <check>` with what was expected and what was found.
+
+Passing: Rhino 8.38 and Rhino 9.2, macOS (2026-12-21). Windows and SR21 are untested.
 
 See [../docs/ship-a-plugin/publishing.md](../docs/ship-a-plugin/publishing.md) for the full release procedure.
 

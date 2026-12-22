@@ -1,18 +1,17 @@
 ---
 name: forge-push
-description: THE authoring path for Grasshopper script components. Drive an on-canvas Script Forge to create or update C# / Python 3 script components from `.cs` / `.py` files — params, type hints, access, defaults, identity, per-param tooltips and icon all synced from the `@component` header in one pass, wires kept on unchanged and renamed param names, and one Source branch per script so N components are forged at once. Use whenever source needs to reach the canvas: a new component, a changed param list, a re-push after editing a file. Do NOT use it to update the forge component itself — a forge refuses its own InstanceGuid; drive a second forge instead.
+description: Drive a Script Forge component on the Grasshopper canvas — set its Source and Target, pulse Run, read its Log — or build a rig a person can press themselves. Use ONLY when the user asks for Script Forge by name, already has a forge on the canvas and wants it used, or wants to re-push scripts from the canvas without an agent (a Run button, a watched file). For every other push of a `.cs` / `.py` script component use `push-scripts`, which needs no forge.
 allowed-tools: mcp__rhino__run_csharp, mcp__rhino__g1_get_canvas_graph, mcp__rhino__g1_place_component, mcp__rhino__g1_solve_graph, mcp__rhino__g1_search_components, Bash, Read, Edit, Write
 ---
 
 # Push script components with Script Forge
 
 Script Forge is a compiled Grasshopper component that creates and updates *other*
-script components from source. It is the kit's authoring path: there is no
-reflection route, and nothing else in the kit pushes source.
+script components from source. It is the tool for a person working on the canvas; an
+agent's own pushes go through the `push-scripts` skill, which needs no forge.
 
 **It must be installed** — proxy GUID `41822538-1827-4da2-bf84-58074c49b3ad`,
-palette Params ▸ Util. If it is not, stop and tell the user; do not improvise a
-`set_Text` payload.
+palette Params ▸ Util. If it is not, tell the user and offer `push-scripts` instead.
 
 Param semantics (trees, target resolution, change detection, state):
 `${CLAUDE_PLUGIN_ROOT}/docs/use-the-forge/script-forge.md`. Header grammar:

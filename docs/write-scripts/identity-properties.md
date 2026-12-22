@@ -6,10 +6,10 @@ and which of the terms this kit uses are Grasshopper's and which are ours.
 All measurements: Rhino 8.33 / Grasshopper 8.33.26188.13002, macOS, 2026-08-05. "Both
 surfaces" below means a **script** component (`RhinoCodePluginGH`) and a **compiled** one.
 
-> **This is reference, not a procedure.** Script Forge writes both durable slots on every
-> pass, so nothing here is a step you carry out — it is the explanation of *why* the
+> **This is reference, not a procedure.** A push writes both durable slots every
+> time, so nothing here is a step you carry out — it is the explanation of *why* the
 > durable slot differs from the volatile one, and what to read when a tooltip comes back
-> wrong. Stamping is `forge-push`'s job; see [script-forge.md](../use-the-forge/script-forge.md).
+> wrong. Stamping is the `push-scripts` skill's job, or Script Forge's.
 
 ## The three properties every parameter has, on both surfaces
 
@@ -224,14 +224,13 @@ So writing `ToolTip` does not merely survive a reopen — it also means a param 
 restamping after a push. (Push identical source and nothing is regenerated at all, so a
 meaningful test must change the text.)
 
-Script Forge writes `ToolTip` where the param has one, falling
-back to `Description` only for a param class that has none — that is its `StampDescriptions`,
-and since the forge is the only stamping path in this kit there is nothing else to keep in
-step. Verified end to end: a
+Both stamping paths write `ToolTip`: `Stamp` in `tooling/push-scripts.cs`, and Script
+Forge's `StampDescriptions`, which falls back to `Description` for a param class that has
+none. Verified end to end: a
 component was pushed, stamped and round-tripped through save/reopen with every param tooltip
 intact.
 
-The fallback is *not* what handles the built-in `out` print param: no header can declare `out`,
+Script Forge's fallback is *not* what handles the built-in `out` print param: no header can declare `out`,
 so it is skipped at the name match and keeps its stock description.
 
 Descriptions coming back empty after a save and reopen is **not** evidence that they are

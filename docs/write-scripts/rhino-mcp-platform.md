@@ -129,7 +129,7 @@ lsof -nP -iTCP:<port> -sTCP:LISTEN
 
 ## The tools
 
-The kit uses six:
+The kit uses these:
 
 | Tool | Use |
 |---|---|
@@ -214,6 +214,30 @@ but not referenced), the payload compiles against whichever came second — swap
 the missing reference swaps too. A payload needing two unreferenced assemblies can't get
 them this way: reach the second by reflection, or build a DLL with `dotnet build` and
 load it (the recipe in [testing-in-grasshopper.md](../ship-a-plugin/testing-in-grasshopper.md)).
+
+### Running a payload from disk
+
+A long payload does not have to be pasted. Rhino can compile and run a file ✅ Platform
+0.4.0, Rhino 8.38 and 9.2:
+
+```csharp
+using System; using System.IO;
+using Rhino.Runtime.Code; using Rhino.Runtime.Code.Languages; using Rhino.Runtime.Code.Execution;
+AppDomain.CurrentDomain.SetData("my.args", new[] { "push", "/abs/plan.json" });
+RhinoCode.Languages.QueryLatest(LanguageSpec.CSharp).CreateCode(File.ReadAllText("/abs/payload.cs")).Run(new RunContext());
+```
+
+Its stdout comes back, and classes and local functions work. Four differences from a
+pasted payload:
+
+- **`__rhino_doc__` does not exist** in the file (`CS0103`). Pass the document in through
+  `AppDomain.SetData`.
+- A top-level `const` must be declared above the first call that uses it.
+- Arithmetic is overflow-checked.
+- Building or solving a script component replaces `Console.Out`. Keep the original and
+  print at the end.
+
+`gh_push.py` prints exactly this for `push-scripts.cs`.
 
 ## Opening a file in a spawned Rhino
 
@@ -396,6 +420,6 @@ finishes.
 
 ## Related
 
-- [script-forge.md](../use-the-forge/script-forge.md) — the authoring path driven over this server.
+- [`push-scripts`](../../skills/push-scripts/SKILL.md) — how script components reach the canvas over this server.
 - [workflow.md](workflow.md) — the short form of the payload constraints, injected by
   the `gh-workflow-guard.sh` hook on a Grasshopper-flavored prompt.

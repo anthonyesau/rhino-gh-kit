@@ -29,9 +29,9 @@
 
 // List Stats — the example component for rhino-gh-kit.
 //
-// Forge this file onto the canvas with the `forge-push` skill, which creates the
+// Push this file onto the canvas with the `push-scripts` skill, which creates the
 // component if it doesn't exist yet. The @component header above is the canonical
-// metadata: one forge pass stamps Name / NickName / Description / icon and syncs
+// metadata: one push stamps Name / NickName / Description / icon and syncs
 // every param, type hint, access and default from it. gh_meta.py parses the same
 // header for the validation gate.
 //

@@ -1,6 +1,6 @@
 ---
 name: write-python-script
-description: TRIGGER — load before creating or editing the body of a Rhino Grasshopper Python 3 Script component (a `.py` authored for the "Python 3 Script" component, or a `.py` carrying an `@component` header in a rhino-gh-kit project), whenever: writing a fresh Python component from scratch; adding, renaming, or retyping an input or output; choosing between script mode and SDK mode; touching `@component` header `"type"`, `"default"`, or `"optional"` for a Python param; or diagnosing a symptom of these rules — `NameError: name 'X' is not defined`, a list output arriving as one opaque item or empty, an output param still called `a` after a paste, a type hint that disappeared when a signature gained a default, or output paths reading `{i;0}` where `{i}` was expected. SKIP for C# Script components (that's `write-csharp-script` — the `out`-param quirk and the C# signature rewrite do not apply here) and for pushing a finished file to the canvas (that's `forge-push`, not authoring).
+description: TRIGGER — load before creating or editing the body of a Rhino Grasshopper Python 3 Script component (a `.py` authored for the "Python 3 Script" component, or a `.py` carrying an `@component` header in a rhino-gh-kit project), whenever: writing a fresh Python component from scratch; adding, renaming, or retyping an input or output; choosing between script mode and SDK mode; touching `@component` header `"type"`, `"default"`, or `"optional"` for a Python param; or diagnosing a symptom of these rules — `NameError: name 'X' is not defined`, a list output arriving as one opaque item or empty, an output param still called `a` after a paste, a type hint that disappeared when a signature gained a default, or output paths reading `{i;0}` where `{i}` was expected. SKIP for C# Script components (that's `write-csharp-script` — the `out`-param quirk and the C# signature rewrite do not apply here) and for pushing a finished file to the canvas (that's `push-scripts`, not authoring).
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 Rules for the *body* of a `.py` file authored for Rhino Grasshopper's Python 3
 Script component. This is authoring guidance, not the push mechanism — once the
-file is ready, hand it to `forge-push`; never hand-write source directly onto a
+file is ready, hand it to `push-scripts`; never hand-write source directly onto a
 live param to work around it.
 
 Header grammar and the full `type` vocabulary live in
@@ -34,7 +34,7 @@ different languages for the purposes of every rule below.
 | GH rewrites your source | **no** | **yes** — the `RunScript` argument list, on solve (but not from every param change; see the access freeze below) |
 
 **Write script mode.** It is what every headered `.py` in this kit uses, what
-`forge-push` stamps params onto, and the only mode where an input and an output
+`push-scripts` builds params for, and the only mode where an input and an output
 can share a label (below). SDK mode buys exactly one thing — a *human paste*
 into the ScriptEditor builds the input params for free — and that route is
 irrelevant here, because `IScriptComponent.set_Text` is not an editor save: a
@@ -148,7 +148,7 @@ is the canonical SDK-mode file; every other `.py` example is script mode.
 - **Always set descriptions for every input and output — in the header, and they
   reach the canvas from there.** Write them as the `"description"` of each object
   in the header's `"inputs"` / `"outputs"` arrays, in plain language for someone
-  who does not know the component; `forge-push` stamps them on every pass. A
+  who does not know the component; `push-scripts` stamps them on every push. A
   param whose tooltip still reads the generic *"Converts to a collection of…"*
   converter text is a defect. A tooltip that wants more than one line can be
   written either as `\n` escapes in one string or as an **array of strings, one
@@ -160,24 +160,24 @@ is the canonical SDK-mode file; every other `.py` example is script mode.
   durable one and only the durable one is archived into the `.gh`, which is why
   a tooltip can come back generic after a reopen; `identity-properties.md` has
   the table and the measurements. There is no "restamp after every push" rule —
-  the forge writes the durable slots on every pass, so this is background for
+  `push-scripts` writes the durable slots every time, so this is background for
   reading a component, not a procedure.
 
 - **Python outputs are never hinted; an output's header `type` is
-  documentation.** The forge leaves Python outputs on No Type Hint, matching
+  documentation.** A push leaves Python outputs on No Type Hint, matching
   stock components, and a hint there buys nothing in either language. Crucially
   it is **not destructive** either — measured across all 35 converters, a hint
   on a Python output converts *element-wise* and preserves every item. So if a
   list output comes back as **one** opaque `GH_ObjectWrapper`, or **empty**,
   removing the hint will not fix it: check the component's `MarshOutputs` flag,
-  which a source push can clear. `forge-push` brackets its push with a
+  which a source push can clear. `push-scripts` brackets its push with a
   capture-and-restore of `MarshInputs` / `MarshOutputs` / `MarshGuids`, so this
   is a diagnosis aid, not a step you carry out. `python3-marshalling.md` owns
   the mechanism.
 
 - **Spell the header's `type` the C# way — `double`, not `float`; `string`, not
   `str`.** The Python right-click menu names those two converters differently,
-  and the forge resolves either spelling onto a live param, but `double` and
+  and a push resolves either spelling onto a live param, but `double` and
   `string` are canonical and are what the `default` vocabulary keys on: a
   `"default"` on a `"float"` param is rejected with a message telling you to
   respell it. **Three spellings are in play and they do not line up** — the
@@ -245,7 +245,7 @@ is the canonical SDK-mode file; every other `.py` example is script mode.
 **Prefer the dedicated "Python 3 Script" entry over the generic "Script" entry**
 for new script components.
 
-**Creating or updating a script component: `forge-push`, always.** One pass takes
+**Creating or updating a script component: `push-scripts`.** One push takes
 the `@component` header and the body to the canvas together — params, type hints,
 access, `default`s, identity, per-param tooltips and icon — reusing the existing
 `IGH_Param` for every name that did not change, so those wires never break. Never

@@ -35,6 +35,9 @@ jobs:
       - name: set-param-value payloads — shared section identical
         run: python3 tooling/check_set_param_sync.py
 
+      - name: Push — refusals and plan contents (the live half needs Rhino)
+        run: python3 tooling/test_push.py
+
       - name: Shell syntax
         run: bash -n hooks/gh-workflow-guard.sh tooling/*.sh tooling/hooks/pre-commit
 

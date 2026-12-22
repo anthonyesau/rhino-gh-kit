@@ -31,6 +31,10 @@ where it resolves against `script-forge/`, and comes up one segment short agains
 a canvas one folder up. Icon stamping is best-effort, so it is harmless — chase it
 only when the session is specifically about icon stamping.
 
+An agent can skip this step's rig: the `push-scripts` skill puts `script-forge.cs` on the
+canvas under the same pinned Guid, icon included, and updates it in place after each edit.
+Wire a panel and a button to it as below; with no compiled Forge there, skip step 3.
+
 **2. Wire the FUT** to the same panel and button, leaving `Target` unwired
 (unwired means "header `instanceGuid`, else forge new", which is what you want):
 

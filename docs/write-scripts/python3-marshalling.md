@@ -51,8 +51,8 @@ Setting them at construction time and then pushing source does **not** work, and
 above is why: a just-constructed component is detached by definition, so the push is
 exactly the case that clears them.
 
-**Script Forge already does this**, bracketing its source push with the capture and
-restore, so this is background for reading a component rather than a procedure you carry
+**`push-scripts` and Script Forge already do this**, bracketing the source push with the
+capture and restore, so this is background for reading a component rather than a procedure you carry
 out. Verified 2026-08-13: a Python 3 component forged from scratch came back with all
 three flags true and its outputs marshalled as real GH lists, and they were still true
 after a save and reopen. Re-verified 2026-08-26 through a live forge on 8.34, with the
