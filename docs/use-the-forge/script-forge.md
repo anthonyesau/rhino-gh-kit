@@ -90,7 +90,8 @@ Four behaviours that cost a wrong result before they were understood (all measur
 
 - **`Target` must be *wired*, not internalized.** The forge decides create-vs-update on
   `SourceCount > 0`, so persistent data written onto the `Target` param is invisible and
-  the branch falls through to create-new, forging a stray. Wire a `GH_Panel` and set its
+  the branch walks the unwired identity ladder, updating or creating some other
+  component than the one named. Wire a `GH_Panel` and set its
   text. `Source` and `Run` take persistent data fine — though a `Run` internalised as
   `true` can never *transition*, so it arms the file watchers and never pushes.
 - **Expire the *param*, not the component.** After writing PersistentData into a forge

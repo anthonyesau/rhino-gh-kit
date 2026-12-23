@@ -9,14 +9,14 @@ working directory (a Grasshopper scripting project). The reusable machinery — 
 tooling, docs, hooks — already comes from the installed plugin; do **not** copy it. Only
 wire in references and create project-owned folders.
 
-**All consumer-facing authoring guidance now ships with the plugin install itself — no
-per-project symlink step.** The per-language authoring rules are the `write-csharp-script`
+**All consumer-facing authoring guidance ships with the plugin install itself; there is
+nothing to symlink per project.** The per-language authoring rules are the `write-csharp-script`
 and `write-python-script` skills (both invoked by intent), and the MCP/workflow guard is a
 `UserPromptSubmit` hook (fires only on
 a Grasshopper-flavored prompt, once per session, injecting `docs/write-scripts/workflow.md`).
 Both are auto-discovered the moment the plugin is enabled — there is nothing in this command
-that wires either one up. `tooling-python.md` in `.claude/rules/` stays kit-only and is never
-symlinked; it never applied to consumers.
+that wires either one up. `tooling-python.md` in `.claude/rules/` is kit-only and does
+not apply to consumers.
 
 **One prerequisite, one option** (step 6 checks both):
 
@@ -73,8 +73,8 @@ echo "dev clone: ${KIT:-<none — fall back to \$CLAUDE_PLUGIN_ROOT>}"
    through `${CLAUDE_PLUGIN_ROOT}` — do not create a `tooling/` directory in the consuming
    project.
 
-5. **Say plainly that the C# authoring guidance is now a skill and the MCP/workflow guard
-   is a hook, not a rule to configure.** Nothing to verify here — both are live as soon as
+5. **Say plainly that the C# and Python authoring guidance are skills and the MCP/workflow
+   guard is a hook, so there is nothing to configure.** Nothing to verify here — both are live as soon as
    the plugin shows up in `/plugin` for this project. If the user wants the workflow guard
    proven out, they can open a fresh session and send a Grasshopper-flavored prompt; the
    injected context is visible in the transcript as a system message on that turn.
@@ -99,9 +99,9 @@ echo "dev clone: ${KIT:-<none — fall back to \$CLAUDE_PLUGIN_ROOT>}"
    - **The Platform.** The session should expose `mcp__rhino__run_csharp` and
      `mcp__rhino__list_slots`. If it exposes some other tool set, the config is
      pointing at a different server. If the tools are there, call `mcp__rhino__list_slots`
-     (it never starts a Rhino): an empty list means the user needs to run **`MCPStart`**
-     in their Rhino, and no other Rhino tool should be called until they have — without
-     a `slot`, one auto-spawns a second Rhino. See
+     (it never starts a Rhino): on an empty list, ask whether you may spawn a Rhino, or
+     have the user run **`MCPStart`** in theirs. Call no other Rhino tool until they
+     answer: without a `slot`, one auto-spawns a second Rhino. See
      `${CLAUDE_PLUGIN_ROOT}/docs/write-scripts/rhino-mcp-platform.md`.
 
    Record in the project's `CLAUDE.md` that script components are pushed with the

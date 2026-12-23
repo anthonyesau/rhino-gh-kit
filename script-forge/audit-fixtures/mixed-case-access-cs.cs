@@ -26,8 +26,8 @@ using Grasshopper.Kernel.Data;
 
 public class Script_Instance : GH_ScriptInstance
 {
-  // Declared `out object` because a live canvas rewrites the signature to that
-  // on every solve; the tree is built in a local and assigned once at the end.
+  // Declared `out object`, which a live canvas rewrites to `ref object` on every
+  // solve; the tree is built in a local and assigned once at the end.
   private void RunScript(DataTree<double> Branches, List<double> Values, double Factor, out object Scaled)
   {
     var scaled = new DataTree<double>();

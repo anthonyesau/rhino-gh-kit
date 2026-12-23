@@ -17,11 +17,12 @@ Start from a rig — [`tooling/build-forge-rig.cs`](../../tooling/build-forge-ri
 builds one. Then:
 
 **1. Forge the FUT.** Point `Source` at the absolute path of
-`script-forge/script-forge.cs` and pulse `Run`.
+`script-forge/script-forge.cs`, **disconnect the rig's `Target` list**, and pulse `Run`.
 
-The header pins `"instanceGuid": "41822538-1827-4da2-bf84-58074c49b3ad"`, so the
-FUT lands on that Guid on the first run and is updated in place on every later
-one, whatever `Target` says. (`componentGuid` is deliberately the same value but a
+The header pins `"instanceGuid": "41822538-1827-4da2-bf84-58074c49b3ad"`, so with
+`Target` unwired the FUT lands on that Guid on the first run and is updated in place
+on every later one. Any wired `Target` overrides the pin: the rig's default,
+`name+create`, puts the first FUT on a random Guid, and the wiring below misses it. (`componentGuid` is deliberately the same value but a
 different claim — the compiled plugin's permanent identity. The collision is
 harmless: the FUT is a `CSharpComponent`, the compiled one a `Comp_ScriptForge`.)
 

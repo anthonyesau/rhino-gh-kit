@@ -80,36 +80,30 @@ foreach (var obj in ghDoc.Objects) {
 
 All three report `CanWrite = true`; the setter works, the value is overwritten later.
 
-## Related: Python output hints are pointless, not destructive
+## Related: what a hint on a Python output does
 
-An output hint does **not** break list results by coercing the outgoing value — that
-diagnosis sends you after the wrong thing.
-
-Measured 2026-08-25 against all 35 converters, on a Python output emitting a nine-point
-list: **no hint collapses anything.** The converter is applied *element-wise* — nine
-`GH_Point` became nine `GH_Vector`, nine `GH_Number`, nine `GH_String`, nine `GH_Box`,
-all still nine items on one path. Only conversions that are genuinely impossible
-(`Curve`, `Guid`, `Point3dList` from a `Point3d`) fail, and they fail loudly, with
-*Parameter "a" type conversion failed from Point3d to Curve* and an empty output.
-
-The collapse is `MarshOutputs`, exactly as described above, and the hint is a red herring:
+An output hint converts the outgoing data. Measured 2026-12-23 on Rhino 8.38 with each of
+the 36 hints on an output emitting a nine-point list:
 
 | `MarshOutputs` | output hint | result |
 |---|---|---|
-| `true` | any convertible hint, or none | **9 items**, unwrapped |
+| `true` | none, or one a point converts to (17 of 36) | **9 items**, each converted: `GH_Vector`, `GH_Number`, `GH_Box`… |
+| `true` | `Polyline` | **1** `GH_Curve`: the points are joined into one curve |
+| `true` | one a point cannot become (18 of 36: `Curve`, `Line`, `Guid`, `Brep`…) | **empty**, with the error *type conversion failed from Point3d to Curve* |
 | `false` | `object` / no hint | **1** `GH_ObjectWrapper` holding the whole list |
-| `false` | `Point3d` | **empty** |
+| `false` | `Point3d` | **empty**, with the error *type conversion failed from PyObject to Point3d* |
 
-The bottom row is what makes the hint look guilty. A push onto a *detached* component
+So read the symptom: one `GH_ObjectWrapper`, or an error naming `PyObject`, is
+`MarshOutputs`; one `GH_Curve`, or an error naming the item's real type, is the hint.
+
+The bottom row is what makes the hint look guilty when the flag is at fault. A push onto a *detached* component
 clears the flags, so a create-then-push onto a component whose output happened to carry a
 hint produces an *empty* output rather than the merely-collapsed one — a worse symptom,
-with the hint as the visible difference between the two components. Restore the flags and
-the hint is inert.
+with the hint as the visible difference between the two components. Removing the hint there
+only turns the empty output into the wrapped one; restore the flags.
 
-**The guidance is unchanged: leave Python outputs unhinted, and treat an output's header
-`type` as documentation.** It matches stock components, and an output hint buys nothing in
-either language. But if a Python list output is coming back collapsed or empty, check
-`MarshOutputs` — removing the hint will not fix it.
+**Leave Python outputs unhinted, and treat an output's header `type` as documentation.** It
+matches stock components, and a hint can only convert or break what the script emits.
 
 ## Otherwise identical to `CSharpComponent`
 

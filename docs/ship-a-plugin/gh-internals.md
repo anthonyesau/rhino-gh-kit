@@ -241,6 +241,39 @@ then check `Instances.ComponentServer.EmitObject(uo.BaseGuid) != null` before ca
 `InstantiateObject()`. With no base type it fails through `Tracing.Assert`, which
 opens a [modal dialog](#menus-and-dialogs-block-the-call-that-opens-them) ✅.
 
+### Explode Cluster loses output wires on undo, and input values always
+
+**Undoing an explode brings the cluster back with its outputs unwired** ✅.
+`GH_Cluster.ExplodeCluster` 📖 first moves every wire leaving the outputs onto the
+exploded params (`ReplaceSource` on each recipient) and records nothing for it. Only
+then does it build `GH_RemoveObjectAction(this)`, which snapshots the wires the cluster
+has left: its inputs. Undo re-adds the cluster from that snapshot, and removing the
+exploded objects takes the downstream wires with them. Redo is fine.
+
+**Fix** ✅ — add the missing action to Grasshopper's own record:
+
+1. Before exploding, note each output wire as `new GH_WireTopology(output, recipient)`,
+   which keeps both ids and the wire's index among the recipient's sources.
+2. Call `ExplodeCluster()`, catching the record named **`"Explode Cluster"`** from
+   `UndoStateChanged` (`RecordAdded`).
+3. `record.Actions.Insert(0, action)` — `Actions` is a public `IList`. The action's
+   `Internal_Undo` calls `EnsureConnection(doc)` on each wire, lowest source index
+   first, and ignores the exception it throws when an end is gone; its `Internal_Redo`
+   does nothing.
+
+A record undoes its actions **last to first**, so the action at index 0 runs once the
+cluster is back and the exploded objects are gone, and each wire returns at its old
+source index.
+
+To cover the right-click item, replace it with one that does what Grasshopper's
+`MenuExplodeClusterClicked` 📖 does: the public `RequestPassword`, the explode, a canvas
+redraw, then `NewSolution(false)`.
+
+**Values set on the cluster's inputs are dropped** ✅. For each input, `ExplodeCluster` 📖
+copies only the input's sources onto the params its hook fed, never its persistent data.
+With nothing wired into the input, those params fall back to whatever persistent data
+they hold themselves, so the exploded contents can compute a different result.
+
 ## Referenced clusters
 
 A cluster can reference a `.ghcluster`, `.gh` or `.ghx` file (`FilePath` is set). Its

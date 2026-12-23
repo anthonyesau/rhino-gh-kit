@@ -38,7 +38,7 @@ the resulting HeaderMeta, and gh_meta.py parses text. So a green run says a
 header resolves the same way on both parsers -- it does NOT say the fixture
 forges, compiles, or solves on a canvas. A body that a live script component
 would reject (a missing `using`, or an `out T` assigned as if Grasshopper had
-not rewritten it to `out object`) passes every assertion below. Only forging the
+not rewritten it to `ref object`) passes every assertion below. Only forging the
 fixture finds that; see script-forge/docs/forge-under-test.md.
 
 DIVERGENCES -- the parsers deliberately do not always agree, and this runner

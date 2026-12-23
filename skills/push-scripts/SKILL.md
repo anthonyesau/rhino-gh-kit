@@ -79,7 +79,8 @@ check again` means just that.
   of the same name beside it. A missing icon is a warning.
 - **Never improvise a `set_Text` payload instead.** On its own it leaves the params behind,
   can switch off Python's list conversion, and breaks Undo.
-- The Rhino tools are missing or no slot is listed — stop and ask the user
+- The Rhino tools are missing — stop and ask the user to start the server.
+- No slot is listed — ask the user, once per session, whether you may spawn a Rhino
   (`${CLAUDE_PLUGIN_ROOT}/docs/write-scripts/workflow.md`).
 
 Header grammar: `${CLAUDE_PLUGIN_ROOT}/docs/write-scripts/header-reference.md`. After a Rhino

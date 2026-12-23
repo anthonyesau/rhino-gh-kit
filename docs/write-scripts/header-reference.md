@@ -338,13 +338,12 @@ An **unknown hint falls back to No Type Hint** and the forge logs a
 > documentation there. C# outputs are write-only, so their hints are applied
 > but harmless.
 >
-> The reason is that the hint buys nothing, **not** that it breaks list
-> outputs.
-> Measured across all 35 converters, a hint on a Python output converts
-> *element-wise* and preserves every item; what collapses a list is the
-> component's `MarshOutputs` flag, which a `set_Text` push clears while the
-> component is still detached from the document. See
-> [python3-marshalling.md](python3-marshalling.md).
+> On a Python output a hint converts the data: item by item where it can, but
+> `Polyline` joins a list of points into one curve, and a conversion that is
+> not possible empties the output with an error. A list that arrives as one
+> `GH_ObjectWrapper` is the component's `MarshOutputs` flag instead, which a
+> `set_Text` push clears while the component is still detached from the
+> document. See [python3-marshalling.md](python3-marshalling.md).
 
 ---
 

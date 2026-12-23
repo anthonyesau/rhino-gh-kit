@@ -49,7 +49,8 @@ below stays local or lands on a GitHub Release.
 **`publish.sh push-test` uploads to McNeel's test server** (`test.yak.rhino3d.com`).
 It is the way to rehearse `push`, but it is still an upload: anyone can see the
 package until the nightly wipe, and that version cannot be pushed there again
-until then. Confirm before running it. Neither push builds: each uploads the
+until then. Confirm with the user before every run, and tell them all of that.
+Neither push builds: each uploads the
 package holding the build installed in Rhino and refuses if a rebuild has replaced
 it, so run `install`, restart Rhino and test first. Either push needs `yak login` run from `~`
 first — yak on macOS reads its token from `.mcneel/yak.yml` under the current
@@ -136,10 +137,10 @@ Do not reach for the opt-out to get past the hook. Ask the user which it is.
 
 ### Tags
 
-`kit-v*` marks the Claude Code plugin, `forge-v*` the compiled component; an
-unprefixed `vX.Y.Z` cannot say which. Only `forge-v*` is cut by `release.sh` and
+`rhino-gh-kit--v*` marks the Claude Code plugin, `forge-v*` the compiled component;
+an unprefixed `vX.Y.Z` cannot say which. Only `forge-v*` is cut by `release.sh` and
 only it carries an asset. Plugin versions move on nearly every commit, so **most
-are untagged on purpose** — tag one by hand only when the user wants a marker.
+are untagged on purpose** — run `claude plugin tag` only when the user wants a marker.
 
 ## After installing
 

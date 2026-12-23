@@ -19,10 +19,12 @@ The tools the kit uses: **`list_slots`** (which Rhinos are reachable),
 
 **The tools existing does not mean Rhino is reachable — and a bare call can start a
 second Rhino.** Call **`list_slots`** first; it never spawns. Each slot is one Rhino
-(`adopted: true` = the user's own). **An empty list means the user's Rhino is not
-listening**: ask them to run **`MCPStart`** in it rather than making another call, because
-any Rhino tool called without a `slot` then **auto-spawns a fresh Rhino** and works in that
-instead. With more than one slot, pass `slot` explicitly. The port is whatever the slot
+(`adopted: true` = the user's own). **An empty list means no Rhino is listening.** Ask the
+user, once per session, whether you may spawn one: a yes covers calling `spawn_slot` and
+restarting or closing the Rhinos you spawned for the rest of the session. If they would
+rather you work in theirs, ask them to run **`MCPStart`** in it. Until they answer, make no
+other Rhino call: any tool called without a `slot` **auto-spawns a fresh Rhino** and works
+in that. With more than one slot, pass `slot` explicitly. The port is whatever the slot
 reports (usually 10500). Details:
 `${CLAUDE_PLUGIN_ROOT}/docs/write-scripts/rhino-mcp-platform.md` § Slots.
 

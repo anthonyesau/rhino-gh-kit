@@ -165,12 +165,12 @@ is the canonical SDK-mode file; every other `.py` example is script mode.
 
 - **Python outputs are never hinted; an output's header `type` is
   documentation.** A push leaves Python outputs on No Type Hint, matching
-  stock components, and a hint there buys nothing in either language. Crucially
-  it is **not destructive** either — measured across all 35 converters, a hint
-  on a Python output converts *element-wise* and preserves every item. So if a
-  list output comes back as **one** opaque `GH_ObjectWrapper`, or **empty**,
-  removing the hint will not fix it: check the component's `MarshOutputs` flag,
-  which a source push can clear. `push-scripts` brackets its push with a
+  stock components, and a hint there can only convert or break the data: a
+  possible conversion runs item by item, `Polyline` joins a list of points into one curve, and an
+  impossible conversion empties the output with an error naming the item's type.
+  If a list output comes back as **one** opaque `GH_ObjectWrapper`, or **empty**
+  with an error naming `PyObject`, it is not the hint: check the component's
+  `MarshOutputs` flag, which a source push can clear. `push-scripts` brackets its push with a
   capture-and-restore of `MarshInputs` / `MarshOutputs` / `MarshGuids`, so this
   is a diagnosis aid, not a step you carry out. `python3-marshalling.md` owns
   the mechanism.

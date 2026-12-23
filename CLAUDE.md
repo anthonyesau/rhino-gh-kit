@@ -169,7 +169,7 @@ the rule has been broken — extend the header grammar and the generator instead
 every path in `script-forge/tooling/publish.conf` is relative to that folder:
 
 ```bash
-tooling/publish.sh --repo script-forge build        # validate + generate + build   (no network, no install)
+tooling/publish.sh --repo script-forge build        # validate + generate + build   (no install)
 tooling/publish.sh --repo script-forge              # ... + build a .yak into the local repo (the default stage)
 tooling/publish.sh --repo script-forge install      # ... + yak install it from that repo
 tooling/publish.sh --repo script-forge push         # upload the installed, tested build: PUBLIC, permanent; prompts first
@@ -184,9 +184,9 @@ never by the file's timestamp.
 
 ### Ribbon placement
 
-Four independent surfaces — ribbon tab, ribbon prominence, assembly name,
-package name — are explained in
-[script-forge/yak/manifest.yml](script-forge/yak/manifest.yml). Do **not** call
+Three independent surfaces — ribbon tab, assembly name, package name — are
+explained in [script-forge/yak/manifest.yml](script-forge/yak/manifest.yml).
+Ribbon prominence is the header's `exposure` key. Do **not** call
 `AddCategoryIcon` for `Params`: Grasshopper owns that tab, and stamping over
 it collides with Grasshopper's own entry.
 
@@ -209,8 +209,8 @@ disagreement as fatal. The canvas cannot catch that drift — it rewrites the
 signature on every solve, for inputs as well as outputs — so `publish.sh`'s
 `gh_meta.py --all --check` gate and the C# compiler are the only things that
 ever will. This is why `RunScript`'s outputs are declared
-`out DataTree<Guid>` / `<object>` / `<bool>` / `<string>` rather than the
-`out object` the canvas rewrites them to.
+`out DataTree<bool>` / `out DataTree<string>` rather than the
+`ref object` the canvas rewrites them to.
 
 ```bash
 python3 tooling/gh_meta.py --all --check --root script-forge   # the published component
@@ -224,10 +224,16 @@ Do not push the compiled plugin or yak to the public package manager
 (yak.rhino3d.com). This is a restriction on *distribution*, not on packaging:
 `tooling/publish.sh --repo script-forge install` deliberately builds and
 installs a real yak package out of a local folder repository, and that is the
-standard install path. Only the `push` stage is off-limits.
+standard install path. The `push` stage is off-limits.
+
+`push-test` (McNeel's test server) needs the user's yes every time. When asking,
+state clearly that the upload is publicly visible until McNeel's nightly wipe,
+that anyone can install it until then and keep their copy afterwards, that it
+carries the manifest's author name and repo URL, that the same version cannot be
+pushed there again until the wipe, and which version and commit would go up.
 
 Handing someone a build is a **GitHub Release**, with the `.yak` attached — a
 two-command procedure, deliberately not a `publish.sh` stage. That, the
-`kit-v*` / `forge-v*` tag convention, and why the plugin, package and assembly
-versions are three independent numbers are all in
+`rhino-gh-kit--v*` / `forge-v*` tag convention, and why the plugin, package and
+assembly versions are three independent numbers are all in
 [docs/ship-a-plugin/publishing.md](docs/ship-a-plugin/publishing.md).

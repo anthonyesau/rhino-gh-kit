@@ -100,9 +100,9 @@ listener on every new or opened document, provided at least one agent is enabled
 the same panel. `MCPStart` is then unnecessary. Not tried live.
 
 **So call `list_slots` first**, before any other Rhino tool in a session — it never
-spawns. An empty list means the user's Rhino is not listening: ask them to run
-**`MCPStart`** in it (and confirm which Rhino they want used) rather than letting a bare
-call spawn one. With several slots, pass `slot` explicitly.
+spawns. An empty list means no Rhino is listening: ask the user whether you may start one
+with `spawn_slot` (once per session is enough), or have them run **`MCPStart`** in theirs,
+rather than letting a bare call spawn one. With several slots, pass `slot` explicitly.
 
 The same session saw a router-spawned slot come back as a **fresh Rhino under the same
 name** after the MCP servers disconnected and reconnected — Grasshopper closed, plugins

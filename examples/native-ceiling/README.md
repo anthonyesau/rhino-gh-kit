@@ -423,7 +423,7 @@ the Python versions write the property and let the rebuild's own re-solve settle
 | an unwired input | a default-valued argument: `0.0`, `false`, `null` | **`None`, in both modes** — provided a param of that name exists. Script mode injects the name into the namespace bound to `None`; SDK mode binds the argument to `None`. Either way `range(Count)` raises *'NoneType' object cannot be interpreted as an integer*. What raises `NameError` is a name **no param carries** — see below |
 | type-hint vocabulary | 35 converters | 36 — adds `object`, in the menu as *ghdoc Object* |
 | hint spelling | `double`, `string` | `float`, `str` |
-| output hints | **declarable and durable** — set from `out List<T>`, kept through every solve; but they change neither the body (`ref object`) nor the emitted data | **not declarable**, and settable only imperatively. Harmless when `MarshOutputs` is on — see below |
+| output hints | **declarable and durable** — set from `out List<T>`, kept through every solve; but they change neither the body (`ref object`) nor the emitted data | **not declarable**, and settable only imperatively. A hint converts the data — see below |
 | the script input parameter | **does nothing** — see below | works |
 
 Both menus label two converters differently from their API `TypeName`: *File Path* is a
@@ -472,37 +472,29 @@ Note that `None` is not the same as the fallback a tooltip promises. An input do
 header `"default"` is what makes the promise real, and it is the only route by which an
 unwired `bool` can read `true` — `None` and a wired `false` are both falsy.
 
-### A hint on a Python output does not break lists — `MarshOutputs` does
+### A broken Python list output is a hint or `MarshOutputs`
 
-This one is worth stating carefully, because the obvious diagnosis is wrong and it is
-easy to arrive at honestly. The rule usually written down is *"never hint a Python output
-— an active converter collapses a list result."* Measured against all 35 converters on an
-output emitting a nine-point list, **no hint collapses anything.** The converter is
-applied **element-wise**: nine `GH_Point` became nine `GH_Vector`, nine `GH_Number`, nine
-`GH_String`, nine `GH_Box`. Only conversions that are genuinely impossible — `Curve`,
-`Guid`, `Point3dList` from a `Point3d` — fail, and they fail *loudly*, with
-*Parameter "a" type conversion failed from Point3d to Curve* and an empty output.
-
-The thing that actually collapses a list is the component's **`MarshOutputs`** flag:
+Both can collapse or empty a list, and they look alike. Measured on an output emitting a
+nine-point list:
 
 | `MarshOutputs` | hint | result |
 |---|---|---|
-| `True` | any convertible hint, or none | **9 items**, unwrapped |
+| `True` | none, or one a point converts to | **9 items**, each converted |
+| `True` | `Polyline` | **1** `GH_Curve` through the points |
+| `True` | one a point cannot become (`Curve`, `Guid`, `Brep`…) | **empty**, with an error naming `Point3d` |
 | `False` | `object` / no hint | **1** `GH_ObjectWrapper` holding the whole list |
-| `False` | `Point3d` | **empty** |
+| `False` | `Point3d` | **empty**, with an error naming `PyObject` |
 
-Which explains where the rule came from. `set_Text` clears all three `Marsh*` flags on a
+The flag is the one a push can change behind your back. `set_Text` clears all three `Marsh*` flags on a
 component that is **not yet in the document** (measured 2026-08-26; an in-document push
 leaves them alone), so a create-then-push onto a component whose output happened to carry
 a hint produces exactly the bottom row — an empty output — and the hint is the visible
 difference. It is the flag. Add the component to the document before pushing, or restore
-`MarshInputs` / `MarshOutputs` / `MarshGuids` afterwards, and hints on Python outputs are
-as inert as they are on C# ones. See
+`MarshInputs` / `MarshOutputs` / `MarshGuids` afterwards. See
 [python3-marshalling.md](../../docs/write-scripts/python3-marshalling.md) for the split.
 
-Leaving Python outputs unhinted is still the right default — it matches stock components,
-and an output hint buys nothing in either language — but the reason is "it is pointless",
-not "it is destructive".
+Leave Python outputs unhinted: it matches stock components, and unlike a C# output hint,
+which is inert, a Python one can only convert or break what the script emits.
 
 ### The two-pass bootstrap, and why only C# needs a trick
 

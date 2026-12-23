@@ -81,17 +81,18 @@ an agent, use absolute paths.
 | Skip a branch | a wired branch with **zero** items |
 | Update in place with no wire at all | a `"instanceGuid"` key in the source header |
 
-**A header `"instanceGuid"` beats the create-new marker, not a real target.** The
-top row assumes the source carries no pin. If it does, an unwired `Target` — *and*
-a `Target` item that is the create-new marker (null or empty) — both fall back to
-the pinned Guid and update that component, logging `using header instanceGuid as
-target`. Only a `Target` item naming an actual component overrides the pin. So a
-pinned source cannot be made to create a spare copy; drop the key to get one.
+**A header `"instanceGuid"` only matters while `Target` is unwired.** The top row
+assumes the source carries no pin. If it does, an unwired `Target` updates the
+pinned component, logging `Target unwired — header instanceGuid <guid>`. Any wired
+item overrides the pin: one naming a component updates that component, and the
+create-new marker (a null or empty item, such as a blank panel) always creates, which
+is how to make a spare copy of a pinned source.
 
 **`Target` must be *wired*, not internalized.** The forge decides create-vs-update
-on `Target.SourceCount > 0` (`script-forge.cs:232`), so persistent data written
-straight onto the `Target` param is never seen: the branch silently falls back to
-create-new and you get a stray component instead of an update. This is the one
+on `Target.SourceCount > 0` (`targetWired` in `script-forge.cs`), so persistent data written
+straight onto the `Target` param is never seen: the forge treats `Target` as unwired
+and updates the header's `instanceGuid` or name match, or creates a new component,
+instead of the one you named. This is the one
 object you have to add to the canvas — `Source` and `Run` you set in place with
 `set-param-value`. Through `run_csharp`:
 
@@ -205,10 +206,11 @@ already expires exactly what it resolved, which is why you address the input as
   leaving `Target` unwired is then the simplest correct rig.
 - **A header `default` seeds an empty param only.** It never resets persistent
   data you have already set by hand.
-- **Python outputs are never hinted** — an output hint is an active converter that
-  breaks list outputs, so the forge leaves them on No Type Hint and `type` is
-  documentation there. It is still required by the parser. Marshalling flags
-  (`MarshInputs` / `MarshOutputs` / `MarshGuids`) survive the push.
+- **Python outputs are never hinted** — a hint can only convert or break the data, so
+  the forge leaves them on No Type Hint and `type` is documentation. It is still
+  required by the parser. The marshalling flags (`MarshInputs` / `MarshOutputs` /
+  `MarshGuids`) survive the push. A list output that comes back collapsed or empty:
+  `${CLAUDE_PLUGIN_ROOT}/docs/write-scripts/python3-marshalling.md`.
 - **Languages must match.** A C# source will not update a Python component or vice
   versa; delete and forge new, losing the wires.
 - MCP tools for Grasshopper aren't loaded — stop and ask the user to start them
