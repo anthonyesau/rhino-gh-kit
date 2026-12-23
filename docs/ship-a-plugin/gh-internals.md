@@ -14,6 +14,9 @@ Private members named here are not API: re-check them after a Rhino update.
 
 ## Clusters
 
+> **Scope:** the kit records how Grasshopper behaves, clusters included. It doesn't fix
+> cluster bugs or go looking for them.
+
 A cluster (`GH_Cluster`) wraps a private inner document, `m_internalDocument`, whose
 Cluster Input / Output hooks (`GH_ClusterInputHook` / `GH_ClusterOutputHook`) become
 the cluster component's params. Copies sharing a `DocumentId` are **entangled**: an
